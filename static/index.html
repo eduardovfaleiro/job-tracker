@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>Job Tracker</h1>
+      <div id="stats" class="stats"></div>
+    </div>
+    <button class="btn-add" onclick="openAddModal()">+ Nova vaga</button>
+  </header>
+
+  <main id="board" class="board"></main>
+
+  <!-- Modal: detalhes da vaga -->
+  <div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <button class="modal-close" onclick="closeJobModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Modal: adicionar vaga manual -->
+  <div id="add-modal-overlay" class="modal-overlay hidden" onclick="closeAddModal(event)">
+    <div class="modal modal-sm">
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+      <h2 style="margin-bottom:1.2rem">Nova vaga</h2>
+      <div class="form-group">
+        <label>Empresa *</label>
+        <input id="f-company" type="text" placeholder="ex: Nubank">
+      </div>
+      <div class="form-group">
+        <label>Cargo *</label>
+        <input id="f-role" type="text" placeholder="ex: Senior Software Engineer">
+      </div>
+      <div class="form-group">
+        <label>URL da vaga</label>
+        <input id="f-url" type="text" placeholder="https://linkedin.com/jobs/...">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="salva">Salva</option>
+          <option value="aplicada">Aplicada</option>
+          <option value="em_processo">Em Processo</option>
+          <option value="oferta">Oferta</option>
+          <option value="arquivada">Arquivada</option>
+        </select>
+      </div>
+      <button class="btn-primary" style="width:100%;margin-top:.5rem" onclick="submitAddJob()">Salvar</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

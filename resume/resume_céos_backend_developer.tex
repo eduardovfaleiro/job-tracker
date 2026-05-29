@@ -1,0 +1,120 @@
+\documentclass[10pt, letterpaper]{article}
+
+\usepackage[margin=1.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fontenc}
+\usepackage{inputenc}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{microtype}
+
+% Section formatting
+\titleformat{\section}{\bfseries\uppercase}{}{0em}{}[\titlerule]
+\titlespacing{\section}{0pt}{8pt}{4pt}
+
+% Remove paragraph indent
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% Compact itemize
+\setlist[itemize]{noitemsep, topsep=2pt, left=0pt, labelsep=6pt}
+
+\begin{document}
+
+\pagestyle{empty}
+
+% ── Header ──────────────────────────────────────────────────────────────────
+\begin{center}
+    {\LARGE \textbf{Eduardo Faleiro}} \\[4pt]
+    eduardoviniciusfaleiro@gmail.com \; | \; (51) 99699-4778 \\[2pt]
+    \href{https://www.linkedin.com/in/eduardo-faleiro/}{LinkedIn} \quad
+    \href{https://github.com/eduardofaleiro}{GitHub}
+\end{center}
+
+% ── Resumo Profissional ──────────────────────────────────────────────────────
+\section{Resumo Profissional}
+
+Desenvolvedor Backend com 3 anos de experiência, com foco em APIs de alta performance e resolução de
+problemas de escala. Atuo principalmente com \textbf{TypeScript}, \textbf{Python}, \textbf{FastAPI} e \textbf{Node.js}, em
+sistemas com mais de \textbf{300 mil registros} governamentais com \textbf{PostgreSQL} e mais de
+\textbf{2 milhões} de registros corporativos com \textbf{MySQL}.
+
+% ── Experiência Profissional ─────────────────────────────────────────────────
+\section{Experiência Profissional}
+
+\textbf{CÉOS} \hfill Florianópolis, SC \\
+\textbf{Desenvolvedor Fullstack} \hfill \textbf{2025--Presente}
+
+\begin{itemize}
+    \item Desenvolvo APIs de alta performance com \textbf{FastAPI} e \textbf{PostgreSQL}, gerenciando uma
+    base de mais de 300 mil registros governamentais com integração ao \textbf{AWS S3} para armazenamento
+    e disponibilização de documentos.
+
+    \item Fui responsável pela concepção e desenvolvimento de um módulo de investigação de licitações ---
+    desde a modelagem de dados e diagramas UML, validação com as lideranças, definição dos endpoints, até
+    a entrega do MVP.
+
+    \item Identifiquei e corrigi um gargalo crítico de performance causado por row explosion em uma
+    materialized view que gerava mais de 200 mil linhas desnecessárias --- a reestruturação com arrays e
+    criação de índices reduziu o volume para 15 mil linhas e melhorou drasticamente o tempo de carregamento
+    dos painéis.
+
+    \item Implementei paginação sob demanda em múltiplas telas, adaptando endpoints e interfaces para
+    carregamento incremental de grandes volumes de dados.
+
+    \item No frontend, desenvolvo interfaces com \textbf{TypeScript}, \textbf{React}, Next.js, Tailwind e
+    Material UI (MUI).
+\end{itemize}
+
+\vspace{6pt}
+
+\textbf{CANTUSTANGE SOFTWARE} \hfill Venâncio Aires, RS \\
+\textbf{Desenvolvedor Fullstack} \hfill \textbf{2022--2024}
+
+\begin{itemize}
+    \item Desenvolvi e mantive APIs REST com \textbf{Delphi} e \textbf{Horse} integradas ao ZmartEX ---
+    aplicativo mobile do ERP Zada, plataforma B2B que gerenciava mais de 2 milhões de registros
+    corporativos com \textbf{MySQL}, atendendo indústrias, distribuidoras e representantes comerciais.
+
+    \item Implementei arquitetura offline-first com sincronização concorrente entre bases locais
+    (\textbf{SQLite}) e remotas, garantindo consistência de dados para mais de 100 usuários móveis
+    simultâneos e permitindo operação contínua durante a sincronização.
+
+    \item Desenvolvi aplicações mobile cross-platform com \textbf{Flutter} para equipes de vendas em
+    campo, cobrindo módulos de estoque, pedidos, análise de clientes e gestão de itens.
+
+    \item Integrei a API \textbf{Getnet} via módulo nativo em \textbf{Kotlin} com Platform Channels,
+    viabilizando o processamento de transações bancárias em maquininhas --- desde o desenvolvimento até
+    a validação com o hardware real.
+\end{itemize}
+
+% ── Educação ─────────────────────────────────────────────────────────────────
+\section{Educação}
+
+\textbf{UNIVERSIDADE FEDERAL DE SANTA CATARINA (UFSC)} \hfill Florianópolis, SC \\
+\textit{Bacharelado em Sistemas de Informação} \hfill 2025--2028
+
+\vspace{4pt}
+
+\textbf{INSTITUTO FEDERAL DE CIÊNCIA E TECNOLOGIA SUL-RIOGRANDENSE (IFSUL)} \hfill Venâncio Aires, RS \\
+\textit{Técnico de Informática} \hfill 2020--2023
+
+% ── Habilidades ──────────────────────────────────────────────────────────────
+\section{Habilidades}
+
+\begin{itemize}
+    \item Python, FastAPI, TypeScript, Node.js, NestJS, Docker, PostgreSQL, MySQL, Redis, Mensageria (RabbitMQ, BullMQ), Golang, AWS: EC2, S3, NoSQL
+    \item Flask, Java, React, Next.js, Flutter, GCP: Google Cloud Run, JavaScript, Kotlin, Clean Architecture
+    \item CI/CD, API REST, gRPC, Protocol Buffers, Git, GitHub Actions, GitLab, JWT, OAuth, Swagger, OpenAPI
+    \item Prompt engineering de Inteligência Artificial (IA), SOLID, MVVM, MVC, Firebase, Cloud Firestore, HTML, CSS
+\end{itemize}
+
+% ── Idiomas ───────────────────────────────────────────────────────────────────
+\section{Idiomas}
+
+\begin{itemize}
+    \item Inglês: B2
+\end{itemize}
+
+\end{document}
