@@ -1,0 +1,7 @@
+__pycache__
+*.pyc
+.git
+jobs.db
+.env
+resume/resume_*.tex
+resume/resume_*.pdf

@@ -13,7 +13,21 @@ let draggedId = null;
 // ── Init ──────────────────────────────────────────────
 async function init() {
   renderBoard();
-  await loadJobs();
+  await Promise.all([loadJobs(), loadBalance()]);
+}
+
+async function loadBalance() {
+  try {
+    const res = await fetch("/api/balance");
+    const data = await res.json();
+    const chip = document.getElementById("balance-chip");
+    if (data.available) {
+      const valor = data.brl != null ? `R$${data.brl.toFixed(2)}` : data.original;
+      const est   = data.analyses_left != null ? ` · ~${data.analyses_left.toLocaleString()} análises` : "";
+      chip.textContent = valor + est;
+      chip.classList.remove("hidden");
+    }
+  } catch (_) {}
 }
 
 async function loadJobs() {
@@ -180,7 +194,9 @@ async function openJob(id) {
     ${job.resume_file ? `
     <div class="modal-section">
       <label>Currículo adaptado</label>
-      <p>${esc(job.resume_file)}</p>
+      <a class="btn-download" href="/api/jobs/${job.id}/resume" download="${esc(job.resume_file)}">
+        ↓ Baixar PDF
+      </a>
     </div>` : ""}
 
     <div class="modal-section">
@@ -274,8 +290,12 @@ function toggleDesc(btn) {
 }
 
 // ── Add Modal ──────────────────────────────────────────
+let _analyzed = null;
+
 function openAddModal() {
+  resetAddModal();
   document.getElementById("add-modal-overlay").classList.remove("hidden");
+  setTimeout(() => document.getElementById("f-description").focus(), 50);
 }
 
 function closeAddModal(e) {
@@ -284,12 +304,102 @@ function closeAddModal(e) {
   }
 }
 
-async function submitAddJob() {
+function switchAddTab(tab) {
+  document.getElementById("add-pane-ai").classList.toggle("hidden", tab !== "ai");
+  document.getElementById("add-pane-manual").classList.toggle("hidden", tab !== "manual");
+  document.getElementById("tab-btn-ai").classList.toggle("active", tab === "ai");
+  document.getElementById("tab-btn-manual").classList.toggle("active", tab === "manual");
+}
+
+function resetAddModal() {
+  switchAddTab("ai");
+  document.getElementById("ai-state-input").classList.remove("hidden");
+  document.getElementById("ai-state-loading").classList.add("hidden");
+  document.getElementById("ai-state-result").classList.add("hidden");
+  document.getElementById("f-description").value = "";
+  document.getElementById("f-company-url").value = "";
+  document.getElementById("f-recruiter-name").value = "";
+  _analyzed = null;
+}
+
+async function analyzeJob() {
+  const description = document.getElementById("f-description").value.trim();
+  if (!description) {
+    alert("Cole a descrição da vaga antes de analisar.");
+    return;
+  }
+  const companyUrl     = document.getElementById("f-company-url").value.trim();
+  const recruiterName  = document.getElementById("f-recruiter-name").value.trim();
+
+  document.getElementById("ai-state-input").classList.add("hidden");
+  document.getElementById("ai-state-loading").classList.remove("hidden");
+
+  try {
+    const res = await fetch("/api/jobs/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description, company_url: companyUrl || null, recruiter_name: recruiterName || null }),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || "Erro desconhecido");
+    }
+    _analyzed = await res.json();
+    _analyzed._description = description;
+
+    document.getElementById("r-company").value = _analyzed.company;
+    document.getElementById("r-role").value    = _analyzed.role;
+    document.getElementById("r-message").textContent = _analyzed.recruiter_message;
+
+    const t = _analyzed.tokens;
+    document.getElementById("r-token-info").textContent =
+      t ? `${t.total.toLocaleString()} tokens usados nessa análise (${t.prompt.toLocaleString()} prompt + ${t.completion.toLocaleString()} resposta)` : "";
+
+    document.getElementById("ai-state-loading").classList.add("hidden");
+    document.getElementById("ai-state-result").classList.remove("hidden");
+  } catch (e) {
+    document.getElementById("ai-state-loading").classList.add("hidden");
+    document.getElementById("ai-state-input").classList.remove("hidden");
+    alert(`Erro: ${e.message}`);
+  }
+}
+
+function copyAnalyzedMsg() {
+  const text = document.getElementById("r-message").textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector("#r-msg-box .copy-btn");
+    btn.textContent = "Copiado!";
+    setTimeout(() => btn.textContent = "Copiar", 1500);
+  });
+}
+
+async function saveAnalyzedJob() {
+  if (!_analyzed) return;
+  const company = document.getElementById("r-company").value.trim();
+  const role    = document.getElementById("r-role").value.trim();
+  if (!company || !role) { alert("Empresa e cargo são obrigatórios."); return; }
+
+  await fetch("/api/jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      company,
+      role,
+      description:       _analyzed._description,
+      recruiter_message: _analyzed.recruiter_message,
+      resume_file:       _analyzed.resume_file,
+      tokens_used:       _analyzed.tokens?.total ?? 0,
+    }),
+  });
+  closeAddModal();
+  await Promise.all([loadJobs(), loadBalance()]);
+}
+
+async function submitManualJob() {
   const company = document.getElementById("f-company").value.trim();
   const role    = document.getElementById("f-role").value.trim();
   const url     = document.getElementById("f-url").value.trim();
   const status  = document.getElementById("f-status").value;
-
   if (!company || !role) { alert("Empresa e cargo são obrigatórios."); return; }
 
   await fetch("/api/jobs", {
@@ -297,10 +407,9 @@ async function submitAddJob() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ company, role, url, status }),
   });
-
   document.getElementById("f-company").value = "";
-  document.getElementById("f-role").value = "";
-  document.getElementById("f-url").value = "";
+  document.getElementById("f-role").value    = "";
+  document.getElementById("f-url").value     = "";
   closeAddModal();
   await loadJobs();
 }
@@ -319,3 +428,7 @@ document.addEventListener("keydown", e => {
 });
 
 init();
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") loadBalance();
+});

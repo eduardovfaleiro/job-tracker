@@ -23,7 +23,13 @@ def init_db():
                 resume_file TEXT DEFAULT '',
                 notes TEXT DEFAULT '',
                 created_at TEXT DEFAULT (datetime('now')),
-                applied_at TEXT DEFAULT ''
+                applied_at TEXT DEFAULT '',
+                tokens_used INTEGER DEFAULT 0
             )
         """)
+        # migrate existing tables that don't have tokens_used yet
+        try:
+            conn.execute("ALTER TABLE jobs ADD COLUMN tokens_used INTEGER DEFAULT 0")
+        except Exception:
+            pass
         conn.commit()

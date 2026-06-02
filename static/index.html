@@ -11,6 +11,7 @@
     <div class="header-left">
       <h1>Job Tracker</h1>
       <div id="stats" class="stats"></div>
+      <div id="balance-chip" class="balance-chip hidden"></div>
     </div>
     <button class="btn-add" onclick="openAddModal()">+ Nova vaga</button>
   </header>
@@ -25,34 +26,99 @@
     </div>
   </div>
 
-  <!-- Modal: adicionar vaga manual -->
+  <!-- Modal: nova vaga -->
   <div id="add-modal-overlay" class="modal-overlay hidden" onclick="closeAddModal(event)">
-    <div class="modal modal-sm">
+    <div class="modal">
       <button class="modal-close" onclick="closeAddModal()">✕</button>
-      <h2 style="margin-bottom:1.2rem">Nova vaga</h2>
-      <div class="form-group">
-        <label>Empresa *</label>
-        <input id="f-company" type="text" placeholder="ex: Nubank">
+      <h2 class="add-modal-title">Nova vaga</h2>
+
+      <div class="add-tabs">
+        <button class="add-tab active" id="tab-btn-ai" onclick="switchAddTab('ai')">✨ Analisar com IA</button>
+        <button class="add-tab" id="tab-btn-manual" onclick="switchAddTab('manual')">Manual</button>
       </div>
-      <div class="form-group">
-        <label>Cargo *</label>
-        <input id="f-role" type="text" placeholder="ex: Senior Software Engineer">
+
+      <!-- IA tab -->
+      <div id="add-pane-ai">
+
+        <div id="ai-state-input">
+          <div class="form-group">
+            <label>Descrição da vaga *</label>
+            <textarea id="f-description" class="form-textarea" rows="9"
+                      placeholder="Cole aqui o texto completo da vaga..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Site da empresa <span class="label-hint">opcional · personaliza a mensagem</span></label>
+            <input id="f-company-url" type="url" placeholder="https://empresa.com">
+          </div>
+          <div class="form-group">
+            <label>Nome do recrutador <span class="label-hint">opcional · usado no início da mensagem</span></label>
+            <input id="f-recruiter-name" type="text" placeholder="ex: Ana">
+          </div>
+          <button class="btn-primary btn-full" onclick="analyzeJob()">✨ Analisar com IA</button>
+        </div>
+
+        <div id="ai-state-loading" class="hidden">
+          <div class="ai-loading">
+            <div class="spinner"></div>
+            <p>Analisando com DeepSeek...</p>
+          </div>
+        </div>
+
+        <div id="ai-state-result" class="hidden">
+          <div class="result-fields">
+            <div class="form-group">
+              <label>Empresa</label>
+              <input id="r-company" type="text">
+            </div>
+            <div class="form-group">
+              <label>Cargo</label>
+              <input id="r-role" type="text">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Mensagem para LinkedIn</label>
+            <div class="msg-box" id="r-msg-box">
+              <p id="r-message" style="padding-right:4rem;white-space:pre-wrap"></p>
+              <button class="copy-btn" onclick="copyAnalyzedMsg()">Copiar</button>
+            </div>
+          </div>
+
+          <div class="token-info" id="r-token-info"></div>
+
+          <div class="modal-actions">
+            <button class="btn-ghost" onclick="resetAddModal()">← Voltar</button>
+            <button class="btn-primary" style="flex:1" onclick="saveAnalyzedJob()">Salvar vaga</button>
+          </div>
+        </div>
       </div>
-      <div class="form-group">
-        <label>URL da vaga</label>
-        <input id="f-url" type="text" placeholder="https://linkedin.com/jobs/...">
+
+      <!-- Manual tab -->
+      <div id="add-pane-manual" class="hidden">
+        <div class="form-group">
+          <label>Empresa *</label>
+          <input id="f-company" type="text" placeholder="ex: Nubank">
+        </div>
+        <div class="form-group">
+          <label>Cargo *</label>
+          <input id="f-role" type="text" placeholder="ex: Senior Software Engineer">
+        </div>
+        <div class="form-group">
+          <label>URL da vaga</label>
+          <input id="f-url" type="text" placeholder="https://linkedin.com/jobs/...">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="salva">Salva</option>
+            <option value="aplicada">Aplicada</option>
+            <option value="em_processo">Em Processo</option>
+            <option value="oferta">Oferta</option>
+            <option value="arquivada">Arquivada</option>
+          </select>
+        </div>
+        <button class="btn-primary btn-full" onclick="submitManualJob()">Salvar</button>
       </div>
-      <div class="form-group">
-        <label>Status</label>
-        <select id="f-status">
-          <option value="salva">Salva</option>
-          <option value="aplicada">Aplicada</option>
-          <option value="em_processo">Em Processo</option>
-          <option value="oferta">Oferta</option>
-          <option value="arquivada">Arquivada</option>
-        </select>
-      </div>
-      <button class="btn-primary" style="width:100%;margin-top:.5rem" onclick="submitAddJob()">Salvar</button>
     </div>
   </div>
 
