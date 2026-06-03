@@ -37,7 +37,8 @@ class AnalyzeRequest(BaseModel):
 
 @app.post("/api/jobs/analyze")
 async def analyze_job(req: AnalyzeRequest):
-    if not req.description.strip():
+    is_gupy = req.company_url and ".gupy.io" in req.company_url
+    if not req.description.strip() and not is_gupy:
         raise HTTPException(400, "Descrição vazia")
     try:
         result = await run_in_threadpool(ai.analyze, req.description, req.company_url or None, req.recruiter_name or None)

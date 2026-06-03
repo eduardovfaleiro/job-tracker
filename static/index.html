@@ -42,13 +42,13 @@
 
         <div id="ai-state-input">
           <div class="form-group">
-            <label>Descrição da vaga *</label>
-            <textarea id="f-description" class="form-textarea" rows="9"
-                      placeholder="Cole aqui o texto completo da vaga..."></textarea>
+            <label>Link da vaga / site da empresa <span class="label-hint">Gupy: preenche tudo automaticamente · outros: personaliza a mensagem</span></label>
+            <input id="f-company-url" type="url" placeholder="https://empresa.gupy.io/job/...  ou  https://empresa.com" oninput="onUrlInput(this.value)">
           </div>
-          <div class="form-group">
-            <label>Site da empresa <span class="label-hint">opcional · personaliza a mensagem</span></label>
-            <input id="f-company-url" type="url" placeholder="https://empresa.com">
+          <div class="form-group" id="f-description-group">
+            <label>Descrição da vaga <span id="f-description-required">*</span></label>
+            <textarea id="f-description" class="form-textarea" rows="7"
+                      placeholder="Cole aqui o texto completo da vaga..."></textarea>
           </div>
           <div class="form-group">
             <label>Nome do recrutador <span class="label-hint">opcional · usado no início da mensagem</span></label>
