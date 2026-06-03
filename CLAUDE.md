@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 make install   # install dependencies (pip3 --break-system-packages)
-make serve     # start FastAPI server at http://localhost:8000
+make serve     # start FastAPI server at http://localhost:8001
 make add       # analyze a job posting via DeepSeek AI (reads stdin)
 ```
 
