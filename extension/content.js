@@ -18,35 +18,47 @@
       .slice(0, 12000);
   }
 
-  function showMessage(msg) {
+  function showMessage(msg, downloadUrl) {
     document.getElementById("jt-msg")?.remove();
     const box = document.createElement("div");
     box.id = "jt-msg";
-
-    const text = document.createElement("textarea");
-    text.id = "jt-msg-text";
-    text.value = msg;
-    text.readOnly = true;
-    text.rows = 8;
-
-    const copyBtn = document.createElement("button");
-    copyBtn.id = "jt-copy-btn";
-    copyBtn.textContent = "Copiar mensagem";
-    copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(msg).then(() => {
-        copyBtn.textContent = "✓ Copiado!";
-        setTimeout(() => { copyBtn.textContent = "Copiar mensagem"; }, 2000);
-      });
-    });
 
     const closeBtn = document.createElement("button");
     closeBtn.id = "jt-close-btn";
     closeBtn.textContent = "✕";
     closeBtn.addEventListener("click", () => box.remove());
-
     box.appendChild(closeBtn);
-    box.appendChild(text);
-    box.appendChild(copyBtn);
+
+    if (msg) {
+      const text = document.createElement("textarea");
+      text.id = "jt-msg-text";
+      text.value = msg;
+      text.readOnly = true;
+      text.rows = 8;
+      box.appendChild(text);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.id = "jt-copy-btn";
+      copyBtn.textContent = "Copiar mensagem";
+      copyBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(msg).then(() => {
+          copyBtn.textContent = "✓ Copiado!";
+          setTimeout(() => { copyBtn.textContent = "Copiar mensagem"; }, 2000);
+        });
+      });
+      box.appendChild(copyBtn);
+    }
+
+    if (downloadUrl) {
+      const dlBtn = document.createElement("a");
+      dlBtn.id = "jt-dl-btn";
+      dlBtn.textContent = "⬇ Baixar currículo";
+      dlBtn.href = downloadUrl;
+      dlBtn.target = "_blank";
+      dlBtn.rel = "noopener";
+      box.appendChild(dlBtn);
+    }
+
     document.body.appendChild(box);
   }
 
@@ -103,7 +115,7 @@
 
         const job = await analyzeRes.json();
 
-        await fetch(`${TRACKER}/api/jobs`, {
+        const saveRes = await fetch(`${TRACKER}/api/jobs`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -116,12 +128,17 @@
             tokens_used:       (job.tokens && job.tokens.total) || 0,
           }),
         });
+        const saved = await saveRes.json();
 
         btn.textContent = `✓ ${job.company} · ${job.role}`;
         btn.classList.add("jt-success");
 
-        if (job.recruiter_message) {
-          showMessage(job.recruiter_message);
+        const downloadUrl = (job.resume_file && saved.id)
+          ? `${TRACKER}/api/jobs/${saved.id}/resume`
+          : null;
+
+        if (job.recruiter_message || downloadUrl) {
+          showMessage(job.recruiter_message, downloadUrl);
         }
 
       } catch (err) {

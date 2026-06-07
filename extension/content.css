@@ -110,6 +110,26 @@
 
 #jt-copy-btn:hover { background: #1558b0; }
 
+#jt-dl-btn {
+  display: block;
+  width: 100%;
+  padding: 7px;
+  border: none;
+  border-radius: 6px;
+  background: #188038;
+  color: #fff;
+  font-size: 13px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: background 0.15s;
+}
+
+#jt-dl-btn:hover { background: #0d652d; }
+
 #jt-close-btn {
   position: absolute;
   top: 8px;
