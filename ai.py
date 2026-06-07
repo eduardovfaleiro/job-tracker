@@ -26,48 +26,6 @@ def _read_resume() -> str:
     return tex_files[0].read_text()
 
 
-def _html_to_text(html: str) -> str:
-    return BeautifulSoup(html or "", "html.parser").get_text(separator="\n", strip=True)
-
-
-def _fetch_gupy(url: str) -> dict | None:
-    """Extract structured job + company data from a Gupy page via __NEXT_DATA__."""
-    try:
-        headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"}
-        resp = requests.get(url, headers=headers, timeout=15)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-        tag = soup.find("script", id="__NEXT_DATA__")
-        if not tag:
-            return None
-        job = json.loads(tag.string)["props"]["pageProps"]["job"]
-        cp  = job.get("careerPage", {})
-
-        parts = []
-        if job.get("description"):
-            parts.append("DESCRIÇÃO:\n" + _html_to_text(job["description"]))
-        if job.get("responsibilities"):
-            parts.append("RESPONSABILIDADES:\n" + _html_to_text(job["responsibilities"]))
-        if job.get("prerequisites"):
-            parts.append("PRÉ-REQUISITOS:\n" + _html_to_text(job["prerequisites"]))
-
-        company_parts = []
-        if cp.get("companyDescriptionTitle"):
-            company_parts.append(cp["companyDescriptionTitle"])
-        if cp.get("about"):
-            company_parts.append(_html_to_text(cp["about"]))
-
-        return {
-            "job_title":    job.get("name", ""),
-            "company_name": cp.get("name", ""),
-            "job_text":     "\n\n".join(parts),
-            "company_text": "\n".join(company_parts)[:4000],
-        }
-    except Exception:
-        return None
-
-
-
 def _fetch_page(url: str) -> str | None:
     try:
         headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"}
@@ -177,26 +135,21 @@ def balance() -> dict | None:
         return None
 
 
-def analyze(description: str, company_url: str | None = None, recruiter_name: str | None = None) -> dict:
+def analyze(description: str, company_url: str | None = None, recruiter_name: str | None = None, company_about: str | None = None) -> dict:
     client = _client()
     resume_content = _read_resume()
 
-    # Gupy is a SPA — use dedicated scraper. Everything else: generic fetch.
-    structured = None
-    if company_url and ".gupy.io" in company_url:
-        structured = _fetch_gupy(company_url)
-
-    if structured:
-        context = f"VAGA: {structured['job_title']}\nEMPRESA: {structured['company_name']}\n\n{structured['job_text']}"
-        if structured["company_text"]:
-            context += f"\n\nSOBRE A EMPRESA:\n{structured['company_text']}"
-        company_content = structured["company_text"] or structured["job_text"]
+    if company_about and company_about.startswith("http"):
+        company_content = _fetch_page(company_about)
+    elif company_about:
+        company_content = company_about
     else:
-        company_content = _fetch_page(company_url) if company_url else None
-        parts = [f"DESCRIÇÃO DA VAGA:\n{description}"]
-        if company_content:
-            parts.append(f"SITE DA EMPRESA ({company_url}):\n{company_content}")
-        context = "\n\n".join(parts)
+        company_content = None
+
+    parts = [f"DESCRIÇÃO DA VAGA:\n{description}"]
+    if company_content:
+        parts.append(f"SOBRE A EMPRESA:\n{company_content}")
+    context = "\n\n".join(parts)
 
     greeting = f"Olá, {recruiter_name}!" if recruiter_name else "Olá!"
 

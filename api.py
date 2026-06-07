@@ -47,13 +47,17 @@ class AnalyzeRequest(BaseModel):
     description: str
     company_url: Optional[str] = None
     recruiter_name: Optional[str] = None
+    company_about: Optional[str] = None
 
 @app.post("/api/jobs/analyze")
 async def analyze_job(req: AnalyzeRequest):
     if not req.description.strip() and not req.company_url:
         raise HTTPException(400, "Descrição vazia")
     try:
-        result = await run_in_threadpool(ai.analyze, req.description, req.company_url or None, req.recruiter_name or None)
+        result = await run_in_threadpool(
+            ai.analyze, req.description, req.company_url or None,
+            req.recruiter_name or None, req.company_about or None
+        )
     except (ValueError, FileNotFoundError) as e:
         raise HTTPException(400, str(e))
     except Exception as e:
