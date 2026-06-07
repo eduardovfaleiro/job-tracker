@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Job Tracker",
+  "version": "1.1",
+  "description": "Salva vagas do Gupy e Quickin no tracker local com um clique.",
+  "permissions": [],
+  "host_permissions": [
+    "*://*.gupy.io/*",
+    "*://jobs.quickin.io/*",
+    "http://localhost:8001/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.gupy.io/*",
+        "*://jobs.quickin.io/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

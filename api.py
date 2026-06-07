@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
 from pathlib import Path
@@ -11,6 +12,12 @@ import ai
 RESUME_DIR = Path(__file__).parent / "resume"
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
+)
 database.init_db()
 
 class JobUpdate(BaseModel):
@@ -43,8 +50,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.post("/api/jobs/analyze")
 async def analyze_job(req: AnalyzeRequest):
-    is_gupy = req.company_url and ".gupy.io" in req.company_url
-    if not req.description.strip() and not is_gupy:
+    if not req.description.strip() and not req.company_url:
         raise HTTPException(400, "Descrição vazia")
     try:
         result = await run_in_threadpool(ai.analyze, req.description, req.company_url or None, req.recruiter_name or None)

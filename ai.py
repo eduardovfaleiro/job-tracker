@@ -67,6 +67,7 @@ def _fetch_gupy(url: str) -> dict | None:
         return None
 
 
+
 def _fetch_page(url: str) -> str | None:
     try:
         headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"}
@@ -180,16 +181,16 @@ def analyze(description: str, company_url: str | None = None, recruiter_name: st
     client = _client()
     resume_content = _read_resume()
 
-    # Gupy URLs contain .gupy.io — extract structured data directly
-    gupy_data = None
+    # Gupy is a SPA — use dedicated scraper. Everything else: generic fetch.
+    structured = None
     if company_url and ".gupy.io" in company_url:
-        gupy_data = _fetch_gupy(company_url)
+        structured = _fetch_gupy(company_url)
 
-    if gupy_data:
-        context = f"VAGA: {gupy_data['job_title']}\nEMPRESA: {gupy_data['company_name']}\n\n{gupy_data['job_text']}"
-        if gupy_data["company_text"]:
-            context += f"\n\nSOBRE A EMPRESA:\n{gupy_data['company_text']}"
-        company_content = gupy_data["company_text"] or gupy_data["job_text"]
+    if structured:
+        context = f"VAGA: {structured['job_title']}\nEMPRESA: {structured['company_name']}\n\n{structured['job_text']}"
+        if structured["company_text"]:
+            context += f"\n\nSOBRE A EMPRESA:\n{structured['company_text']}"
+        company_content = structured["company_text"] or structured["job_text"]
     else:
         company_content = _fetch_page(company_url) if company_url else None
         parts = [f"DESCRIÇÃO DA VAGA:\n{description}"]
