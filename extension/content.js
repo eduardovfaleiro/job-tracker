@@ -86,17 +86,30 @@
     panel.appendChild(header);
 
     // Company context
-    const label = document.createElement("label");
-    label.htmlFor = "jt-about";
-    label.textContent = "🏢 Site ou descrição da empresa";
-    label.id = "jt-label";
-    panel.appendChild(label);
+    const aboutLabel = document.createElement("label");
+    aboutLabel.htmlFor = "jt-about";
+    aboutLabel.textContent = "🏢 Site ou descrição da empresa";
+    aboutLabel.className = "jt-label";
+    panel.appendChild(aboutLabel);
 
     const about = document.createElement("textarea");
     about.id = "jt-about";
-    about.rows = 3;
+    about.rows = 2;
     about.placeholder = "https://empresa.com.br — ou descreva o que a empresa faz";
     panel.appendChild(about);
+
+    // Job Description (Manual)
+    const jobLabel = document.createElement("label");
+    jobLabel.htmlFor = "jt-job-desc";
+    jobLabel.textContent = "📝 Descrição da vaga (opcional)";
+    jobLabel.className = "jt-label";
+    panel.appendChild(jobLabel);
+
+    const jobDesc = document.createElement("textarea");
+    jobDesc.id = "jt-job-desc";
+    jobDesc.rows = 4;
+    jobDesc.placeholder = "Cole a descrição aqui para ignorar a captura automática";
+    panel.appendChild(jobDesc);
 
     // Save button
     const btn = document.createElement("button");
@@ -107,46 +120,46 @@
 
     document.body.appendChild(panel);
 
-    about.addEventListener("input", () => {
+    const validate = () => {
       btn.disabled = !about.value.trim();
-    });
+    };
+    about.addEventListener("input", validate);
+    jobDesc.addEventListener("input", validate);
 
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = "⏳ Analisando…";
 
       try {
-        const description = extractPageText();
+        const manualDesc = jobDesc.value.trim();
+        const description = manualDesc || extractPageText();
         const company_about = about.value.trim();
         const TRACKER = await getTrackerUrl();
 
-        const analyzeRes = await fetch(`${TRACKER}/api/jobs/analyze`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ description, company_url: location.href, company_about }),
-        });
-
-        if (!analyzeRes.ok) {
-          const err = await analyzeRes.json().catch(() => ({}));
-          throw new Error(err.detail || `HTTP ${analyzeRes.status}`);
+        async function bgFetch(url, body) {
+          const res = await chrome.runtime.sendMessage({
+            type: "FETCH", url, method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+          });
+          if (res.offline) throw Object.assign(new Error("Failed to fetch"), { offline: true });
+          if (!res.ok) throw new Error(res.data.detail || `HTTP ${res.status}`);
+          return res.data;
         }
 
-        const job = await analyzeRes.json();
-
-        const saveRes = await fetch(`${TRACKER}/api/jobs`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            company:           job.company,
-            role:              job.role,
-            url:               location.href,
-            recruiter_message: job.recruiter_message || "",
-            resume_file:       job.resume_file || "",
-            status:            "salva",
-            tokens_used:       (job.tokens && job.tokens.total) || 0,
-          }),
+        const job = await bgFetch(`${TRACKER}/api/jobs/analyze`, {
+          description, company_url: location.href, company_about,
         });
-        const saved = await saveRes.json();
+
+        const saved = await bgFetch(`${TRACKER}/api/jobs`, {
+          company:           job.company,
+          role:              job.role,
+          url:               location.href,
+          recruiter_message: job.recruiter_message || "",
+          resume_file:       job.resume_file || "",
+          status:            "salva",
+          tokens_used:       (job.tokens && job.tokens.total) || 0,
+        });
 
         btn.textContent = `✓ ${job.company} · ${job.role}`;
         btn.classList.add("jt-success");
@@ -160,7 +173,7 @@
         }
 
       } catch (err) {
-        const isOffline = err instanceof TypeError && err.message.includes("fetch");
+        const isOffline = err.offline || (err instanceof TypeError && err.message.includes("fetch"));
         btn.textContent = isOffline ? "✗ Tracker offline" : `✗ ${err.message}`;
         btn.classList.add("jt-error");
         btn.disabled = false;

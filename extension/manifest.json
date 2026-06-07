@@ -3,6 +3,10 @@
   "name": "Job Tracker",
   "version": "1.2",
   "description": "Salva vagas de qualquer site no tracker local com um clique.",
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
   "permissions": ["storage", "tabs"],
   "host_permissions": [
     "<all_urls>"

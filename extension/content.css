@@ -27,13 +27,13 @@
   color: #bbb;
 }
 
-#jt-label {
+.jt-label {
   font-size: 11px;
   font-weight: 500;
   color: #777;
 }
 
-#jt-about {
+#jt-about, #jt-job-desc {
   width: 100%;
   box-sizing: border-box;
   background: #2a2a2a;
@@ -49,8 +49,8 @@
   transition: border-color 0.15s;
 }
 
-#jt-about:focus { border-color: #1a73e8; }
-#jt-about::placeholder { color: #555; }
+#jt-about:focus, #jt-job-desc:focus { border-color: #1a73e8; }
+#jt-about::placeholder, #jt-job-desc::placeholder { color: #555; }
 
 #jt-btn {
   width: 100%;
