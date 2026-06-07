@@ -1,7 +1,11 @@
 (function () {
-  const TRACKER = "http://localhost:8001";
+  async function getTrackerUrl() {
+    const { trackerUrl } = await chrome.storage.local.get("trackerUrl");
+    return trackerUrl || "http://localhost:8000";
+  }
 
   function extractPageText() {
+
     const clone = document.body.cloneNode(true);
     clone.querySelectorAll(
       'script, style, nav, footer, header, aside, ' +
@@ -114,6 +118,7 @@
       try {
         const description = extractPageText();
         const company_about = about.value.trim();
+        const TRACKER = await getTrackerUrl();
 
         const analyzeRes = await fetch(`${TRACKER}/api/jobs/analyze`, {
           method: "POST",

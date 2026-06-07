@@ -87,6 +87,32 @@ async function main() {
   input.addEventListener("keydown", e => {
     if (e.key === "Enter") document.getElementById("add-btn").click();
   });
+
+  // Settings Logic
+  const toggle = document.getElementById("settings-toggle");
+  const panel = document.getElementById("settings-panel");
+  const trackerInput = document.getElementById("tracker-url");
+  const status = document.getElementById("settings-status");
+
+  toggle.addEventListener("click", () => {
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+  });
+
+  chrome.storage.local.get("trackerUrl", ({ trackerUrl }) => {
+    if (trackerUrl) trackerInput.value = trackerUrl;
+  });
+
+  let timeout;
+  trackerInput.addEventListener("input", () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      const val = trackerInput.value.trim().replace(/\/$/, "");
+      chrome.storage.local.set({ trackerUrl: val }, () => {
+        status.textContent = "Salvo!";
+        setTimeout(() => { status.textContent = ""; }, 2000);
+      });
+    }, 500);
+  });
 }
 
 main();

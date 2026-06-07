@@ -96,6 +96,50 @@
     <button id="add-btn">+</button>
   </div>
   <div id="sites-list"></div>
+
+  <div id="settings-toggle">⚙ Configurações</div>
+  <div id="settings-panel" style="display: none;">
+    <div class="setting-row">
+      <label for="tracker-url">Endereço do Tracker:</label>
+      <input id="tracker-url" type="text" placeholder="http://localhost:8000" />
+    </div>
+    <div id="settings-status"></div>
+  </div>
+
+  <style>
+    #settings-toggle {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+      color: #888;
+      cursor: pointer;
+      font-size: 11px;
+      text-align: center;
+    }
+    #settings-toggle:hover { color: #fff; }
+    #settings-panel {
+      margin-top: 10px;
+      background: #252525;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    .setting-row { display: flex; flex-direction: column; gap: 5px; }
+    .setting-row label { font-size: 11px; color: #888; }
+    #tracker-url {
+      padding: 5px 8px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      font-size: 11px;
+    }
+    #settings-status {
+      font-size: 10px;
+      color: #4caf50;
+      margin-top: 5px;
+      height: 12px;
+    }
+  </style>
   <script src="popup.js"></script>
 </body>
 </html>
