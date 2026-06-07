@@ -2,9 +2,4 @@
 jobs.db
 __pycache__/
 *.pyc
-resume/*.pdf
-resume/*.tex
-resume/*.aux
-resume/*.log
-resume/*.out
-!resume/resume.tex
+resume/
