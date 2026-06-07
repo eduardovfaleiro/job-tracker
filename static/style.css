@@ -581,6 +581,221 @@ header h1 {
   border: 1px solid #bbf7d0;
 }
 
+/* Header right group */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+/* Resume button */
+.btn-resume {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .5rem 1rem;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.btn-resume:hover { background: var(--bg); color: var(--text); }
+.btn-resume.has-resume {
+  background: var(--col-oferta-bg);
+  border-color: #bbf7d0;
+  color: var(--col-oferta);
+}
+
+.resume-dot-indicator {
+  width: 7px; height: 7px;
+  background: var(--col-oferta);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Resume modal (wider for PDF preview) */
+.resume-modal { max-width: 720px; }
+
+/* Manage header */
+.resume-manage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  gap: .75rem;
+}
+
+.resume-manage-btns {
+  display: flex;
+  gap: .4rem;
+  flex-shrink: 0;
+}
+
+.btn-sm {
+  padding: .35rem .7rem !important;
+  font-size: .8rem !important;
+}
+
+.btn-danger-sm {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: none;
+  border-radius: 8px;
+  padding: .35rem .7rem;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s;
+}
+.btn-danger-sm:hover { background: #fca5a5; }
+
+/* PDF preview container */
+.resume-pdf-container {
+  width: 100%;
+  height: 480px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: .75rem;
+}
+
+.resume-pdf-frame {
+  width: 100%; height: 100%;
+  border: none;
+}
+
+.pdf-fs-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: .35rem;
+}
+
+.btn-pdf-fs {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .22rem .6rem;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .15s;
+}
+.btn-pdf-fs:hover { background: var(--bg); color: var(--text); }
+
+.pdf-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .65rem;
+  color: var(--text-muted);
+  font-size: .875rem;
+}
+
+.pdf-error {
+  font-size: .825rem;
+  color: #b91c1c;
+  text-align: center;
+  padding: 1rem;
+}
+
+/* Preview tabs (code / rendered) */
+.preview-tabs {
+  display: flex;
+  gap: .25rem;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: .25rem;
+  margin-bottom: .75rem;
+}
+
+.preview-tab {
+  flex: 1;
+  padding: .4rem .75rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.preview-tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,.1);
+}
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: .875rem;
+  line-height: 1.6;
+  transition: border-color .15s, background .15s;
+  margin: 1rem 0;
+  user-select: none;
+}
+.drop-zone:hover, .drop-zone.drop-zone-over {
+  border-color: var(--col-aplicada);
+  background: var(--col-aplicada-bg);
+  color: var(--col-aplicada);
+}
+
+.resume-hint {
+  font-size: .825rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: .1rem;
+}
+
+.latex-preview {
+  width: 100%;
+  height: 280px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .75rem;
+  font-family: 'Courier New', monospace;
+  font-size: .72rem;
+  line-height: 1.5;
+  resize: vertical;
+  color: var(--text);
+}
+.latex-preview:focus {
+  outline: 2px solid var(--col-aplicada);
+  border-color: transparent;
+}
+
+.resume-status-msg {
+  font-size: .825rem;
+  text-align: center;
+  padding: .4rem;
+  border-radius: 6px;
+}
+.resume-status-msg.success { color: var(--col-oferta); background: var(--col-oferta-bg); }
+.resume-status-msg.error   { color: #b91c1c; background: #fee2e2; }
+
 /* Ghost button */
 .btn-ghost {
   background: transparent;

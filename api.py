@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.concurrency import run_in_threadpool
@@ -29,6 +29,12 @@ class JobCreate(BaseModel):
     resume_file: Optional[str] = ""
     status: Optional[str] = "salva"
     tokens_used: Optional[int] = 0
+
+class ResumeCompileRequest(BaseModel):
+    latex: str
+
+class ResumeUpdateRequest(BaseModel):
+    content: str
 
 class AnalyzeRequest(BaseModel):
     description: str
@@ -140,6 +146,79 @@ def delete_job(job_id: int):
     with database.get_conn() as conn:
         conn.execute("DELETE FROM jobs WHERE id = ?", [job_id])
         conn.commit()
+    return {"ok": True}
+
+@app.get("/api/resume/status")
+def resume_status():
+    return {"exists": (RESUME_DIR / "resume.tex").exists()}
+
+@app.get("/api/resume/pdf")
+async def get_resume_pdf():
+    path = RESUME_DIR / "resume.tex"
+    if not path.exists():
+        raise HTTPException(404, "Currículo não encontrado")
+    pdf = await run_in_threadpool(ai.compile_latex, path.read_text())
+    if not pdf:
+        raise HTTPException(500, "Falha ao compilar o PDF")
+    from fastapi.responses import Response
+    return Response(content=pdf, media_type="application/pdf")
+
+@app.post("/api/resume/compile")
+async def compile_resume(req: ResumeCompileRequest):
+    if not req.latex.strip():
+        raise HTTPException(400, "Conteúdo LaTeX vazio")
+    pdf = await run_in_threadpool(ai.compile_latex, req.latex)
+    if not pdf:
+        raise HTTPException(500, "Falha ao compilar o PDF")
+    from fastapi.responses import Response
+    return Response(content=pdf, media_type="application/pdf")
+
+@app.post("/api/resume/from-pdf")
+async def resume_from_pdf(file: UploadFile = File(...)):
+    if not (file.filename or "").endswith(".pdf"):
+        raise HTTPException(400, "Apenas arquivos .pdf são aceitos")
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(400, "Arquivo muito grande (máx 10 MB)")
+    try:
+        latex = await run_in_threadpool(ai.resume_from_pdf, content)
+    except (ValueError, FileNotFoundError) as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Erro na conversão: {e}")
+    return {"latex": latex}
+
+@app.get("/api/resume")
+def get_resume_content():
+    path = RESUME_DIR / "resume.tex"
+    if not path.exists():
+        raise HTTPException(404, "Currículo não encontrado")
+    return {"content": path.read_text(), "exists": True}
+
+@app.post("/api/resume")
+async def upload_resume(file: UploadFile = File(...)):
+    if not (file.filename or "").endswith(".tex"):
+        raise HTTPException(400, "Apenas arquivos .tex são aceitos")
+    content = await file.read()
+    if len(content) > 2 * 1024 * 1024:
+        raise HTTPException(400, "Arquivo muito grande (máx 2 MB)")
+    RESUME_DIR.mkdir(exist_ok=True)
+    (RESUME_DIR / "resume.tex").write_bytes(content)
+    return {"ok": True}
+
+@app.patch("/api/resume")
+def update_resume_content(req: ResumeUpdateRequest):
+    if not req.content.strip():
+        raise HTTPException(400, "Conteúdo vazio")
+    RESUME_DIR.mkdir(exist_ok=True)
+    (RESUME_DIR / "resume.tex").write_text(req.content)
+    return {"ok": True}
+
+@app.delete("/api/resume")
+def delete_resume():
+    path = RESUME_DIR / "resume.tex"
+    if path.exists():
+        path.unlink()
     return {"ok": True}
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

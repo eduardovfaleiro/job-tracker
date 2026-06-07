@@ -13,7 +13,13 @@
       <div id="stats" class="stats"></div>
       <div id="balance-chip" class="balance-chip hidden"></div>
     </div>
-    <button class="btn-add" onclick="openAddModal()">+ Nova vaga</button>
+    <div class="header-right">
+      <button class="btn-resume" id="btn-resume" onclick="openResumeModal()">
+        <span class="resume-dot-indicator hidden" id="resume-dot"></span>
+        <span id="btn-resume-label">Importar Currículo</span>
+      </button>
+      <button class="btn-add" onclick="openAddModal()">+ Nova vaga</button>
+    </div>
   </header>
 
   <main id="board" class="board"></main>
@@ -119,6 +125,134 @@
         </div>
         <button class="btn-primary btn-full" onclick="submitManualJob()">Salvar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: currículo -->
+  <div id="resume-modal-overlay" class="modal-overlay hidden" onclick="closeResumeModal(event)">
+    <div class="modal resume-modal">
+      <button class="modal-close" onclick="closeResumeModal()">✕</button>
+
+      <!-- ── VIEW: gerenciar currículo existente ── -->
+      <div id="resume-view-manage" class="hidden">
+        <div class="resume-manage-header">
+          <h2 class="add-modal-title" style="margin-bottom:0">Currículo base</h2>
+          <div class="resume-manage-btns">
+            <button class="btn-ghost btn-sm" onclick="openResumeEdit()">Editar</button>
+            <button class="btn-ghost btn-sm" onclick="switchResumeMainView('import')">Importar novo</button>
+            <button class="btn-danger-sm" onclick="deleteResume()">Excluir</button>
+          </div>
+        </div>
+
+        <!-- sub-view: preview PDF -->
+        <div id="resume-sub-preview">
+          <div class="pdf-fs-bar">
+            <button class="btn-pdf-fs" onclick="openFullscreen('resume-pdf-container')" title="Tela cheia">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              Tela cheia
+            </button>
+          </div>
+          <div id="resume-pdf-container" class="resume-pdf-container">
+            <div class="pdf-loading"><div class="spinner"></div><p>Compilando PDF...</p></div>
+          </div>
+        </div>
+
+        <!-- sub-view: editar LaTeX -->
+        <div id="resume-sub-edit" class="hidden">
+          <div class="preview-tabs">
+            <button class="preview-tab active" id="edit-tab-code" onclick="switchEditTab('code')">Código LaTeX</button>
+            <button class="preview-tab" id="edit-tab-render" onclick="switchEditTab('render')">Preview</button>
+          </div>
+          <div id="edit-pane-code">
+            <textarea id="resume-edit-textarea" class="latex-preview" spellcheck="false"></textarea>
+          </div>
+          <div id="edit-pane-render" class="hidden">
+            <div class="pdf-fs-bar">
+              <button class="btn-pdf-fs" onclick="openFullscreen('edit-pdf-container')" title="Tela cheia">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                Tela cheia
+              </button>
+            </div>
+            <div id="edit-pdf-container" class="resume-pdf-container"></div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-ghost" onclick="cancelResumeEdit()">Cancelar</button>
+            <button class="btn-primary" onclick="saveEditedResume()">Salvar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: importar novo currículo ── -->
+      <div id="resume-view-import" class="hidden">
+        <h2 class="add-modal-title">Importar Currículo</h2>
+
+        <div class="add-tabs">
+          <button class="add-tab active" id="rtab-btn-tex" onclick="switchResumeTab('tex')">Arquivo .tex</button>
+          <button class="add-tab" id="rtab-btn-pdf" onclick="switchResumeTab('pdf')">✨ PDF via IA</button>
+        </div>
+
+        <!-- aba .tex -->
+        <div id="resume-pane-tex">
+          <p class="resume-hint">Faça upload do seu currículo em LaTeX. Ele será usado como base para adaptar por vaga.</p>
+          <div id="resume-drop-zone" class="drop-zone"
+               onclick="document.getElementById('resume-file-input').click()"
+               ondragover="resumeDragOver(event)"
+               ondragleave="resumeDragLeave(event)"
+               ondrop="resumeTexDrop(event)">
+            <div id="resume-drop-text">Arraste um arquivo <strong>.tex</strong> aqui<br>ou clique para selecionar</div>
+          </div>
+          <input type="file" id="resume-file-input" accept=".tex" style="display:none" onchange="uploadResumeTex(this.files[0])">
+          <div id="resume-status" class="resume-status-msg hidden"></div>
+        </div>
+
+        <!-- aba PDF via IA -->
+        <div id="resume-pane-pdf" class="hidden">
+
+          <div id="pdf-state-input">
+            <p class="resume-hint">Faça upload do seu currículo em PDF. A IA vai convertê-lo para LaTeX para você revisar antes de salvar.</p>
+            <div id="pdf-drop-zone" class="drop-zone"
+                 onclick="document.getElementById('pdf-file-input').click()"
+                 ondragover="resumeDragOver(event)"
+                 ondragleave="resumeDragLeave(event)"
+                 ondrop="resumePdfDrop(event)">
+              Arraste um arquivo <strong>.pdf</strong> aqui<br>ou clique para selecionar
+            </div>
+            <input type="file" id="pdf-file-input" accept=".pdf" style="display:none" onchange="convertPdfResume(this.files[0])">
+          </div>
+
+          <div id="pdf-state-loading" class="hidden">
+            <div class="ai-loading">
+              <div class="spinner"></div>
+              <p>Convertendo PDF para LaTeX com DeepSeek...</p>
+            </div>
+          </div>
+
+          <div id="pdf-state-preview" class="hidden">
+            <div class="preview-tabs">
+              <button class="preview-tab active" id="pdf-tab-code" onclick="switchPdfPreviewTab('code')">Código LaTeX</button>
+              <button class="preview-tab" id="pdf-tab-render" onclick="switchPdfPreviewTab('render')">Preview</button>
+            </div>
+            <div id="pdf-pane-code">
+              <textarea id="pdf-latex-preview" class="latex-preview" spellcheck="false"></textarea>
+            </div>
+            <div id="pdf-pane-render" class="hidden">
+              <div class="pdf-fs-bar">
+                <button class="btn-pdf-fs" onclick="openFullscreen('pdf-render-container')" title="Tela cheia">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  Tela cheia
+                </button>
+              </div>
+              <div id="pdf-render-container" class="resume-pdf-container"></div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="resetPdfState()">← Voltar</button>
+              <button class="btn-primary" style="flex:1" onclick="savePdfLatex()">Salvar como currículo base</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
     </div>
   </div>
 

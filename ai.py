@@ -102,6 +102,64 @@ def _compile_pdf(tex_path: Path) -> Path | None:
         return None
 
 
+def compile_latex(latex: str) -> bytes | None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        tex = tmp / "resume.tex"
+        tex.write_text(latex)
+        try:
+            subprocess.run(
+                ["pdflatex", "-interaction=nonstopmode", str(tex)],
+                capture_output=True, cwd=str(tmp), timeout=60,
+            )
+            pdf = tex.with_suffix(".pdf")
+            if pdf.exists():
+                return pdf.read_bytes()
+        except Exception:
+            pass
+    return None
+
+
+def resume_from_pdf(pdf_bytes: bytes) -> str:
+    try:
+        from pypdf import PdfReader
+        import io
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    except Exception as e:
+        raise ValueError(f"Não foi possível extrair texto do PDF: {e}")
+
+    if not text:
+        raise ValueError("O PDF não contém texto extraível. Use um PDF gerado digitalmente, não escaneado.")
+
+    client = _client()
+    template = BASE_RESUME.read_text() if BASE_RESUME.exists() else ""
+    style_section = (
+        f"\n\nUse exatamente estes pacotes e formatação LaTeX como referência de estilo:\n{template}"
+        if template else ""
+    )
+
+    prompt = f"""Você recebeu o texto extraído de um currículo em PDF. Converta-o para LaTeX preservando TODAS as informações (nome, contato, experiências, habilidades, educação, etc.).{style_section}
+
+TEXTO DO CURRÍCULO:
+{text}
+
+Responda SOMENTE com o código LaTeX completo e válido. Sem explicações, sem blocos markdown. Comece diretamente com \\documentclass."""
+
+    response = client.chat.completions.create(
+        model="deepseek-chat",
+        max_tokens=8192,
+        messages=[{"role": "user", "content": prompt}],
+    )
+
+    content = response.choices[0].message.content.strip()
+    if content.startswith("```"):
+        lines = content.split("\n")
+        content = "\n".join(l for l in lines if not l.strip().startswith("```")).strip()
+    return content
+
+
 def balance() -> dict | None:
     key = os.getenv("DEEPSEEK_API_KEY")
     if not key:

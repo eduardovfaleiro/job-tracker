@@ -13,7 +13,7 @@ let draggedId = null;
 // ── Init ──────────────────────────────────────────────
 async function init() {
   renderBoard();
-  await Promise.all([loadJobs(), loadBalance()]);
+  await Promise.all([loadJobs(), loadBalance(), checkResumeButtonState()]);
 }
 
 async function loadBalance() {
@@ -424,6 +424,267 @@ async function submitManualJob() {
   await loadJobs();
 }
 
+// ── Resume Modal ───────────────────────────────────────
+let _blobUrls = [];
+
+function _trackBlob(url) { _blobUrls.push(url); return url; }
+
+function openFullscreen(containerId) {
+  const iframe = document.querySelector(`#${containerId} iframe`);
+  if (!iframe) return;
+  const fn = iframe.requestFullscreen || iframe.webkitRequestFullscreen || iframe.mozRequestFullScreen;
+  if (fn) fn.call(iframe);
+  else window.open(iframe.src, "_blank");
+}
+
+function _revokeBlobs() {
+  _blobUrls.forEach(u => URL.revokeObjectURL(u));
+  _blobUrls = [];
+}
+
+async function checkResumeButtonState() {
+  try {
+    const res = await fetch("/api/resume/status");
+    const { exists } = await res.json();
+    updateResumeButton(exists);
+  } catch (_) {}
+}
+
+function updateResumeButton(exists) {
+  document.getElementById("resume-dot").classList.toggle("hidden", !exists);
+  document.getElementById("btn-resume-label").textContent = exists ? "Currículo" : "Importar Currículo";
+  document.getElementById("btn-resume").classList.toggle("has-resume", exists);
+}
+
+async function openResumeModal() {
+  document.getElementById("resume-modal-overlay").classList.remove("hidden");
+  const { exists } = await fetch("/api/resume/status").then(r => r.json()).catch(() => ({ exists: false }));
+  if (exists) {
+    switchResumeMainView("manage");
+    showResumePdfPreview();
+  } else {
+    switchResumeMainView("import");
+    switchResumeTab("tex");
+  }
+}
+
+function closeResumeModal(e) {
+  if (!e || e.target === document.getElementById("resume-modal-overlay")) {
+    document.getElementById("resume-modal-overlay").classList.add("hidden");
+    resetPdfState();
+    _revokeBlobs();
+  }
+}
+
+function switchResumeMainView(view) {
+  document.getElementById("resume-view-manage").classList.toggle("hidden", view !== "manage");
+  document.getElementById("resume-view-import").classList.toggle("hidden", view !== "import");
+  if (view === "manage") {
+    document.getElementById("resume-sub-preview").classList.remove("hidden");
+    document.getElementById("resume-sub-edit").classList.add("hidden");
+  }
+  if (view === "import") {
+    switchResumeTab("tex");
+    resetPdfState();
+    document.getElementById("resume-status").classList.add("hidden");
+  }
+}
+
+// ── Manage view ────────────────────────────────────────
+async function showResumePdfPreview() {
+  const container = document.getElementById("resume-pdf-container");
+  container.innerHTML = '<div class="pdf-loading"><div class="spinner"></div><p>Compilando PDF...</p></div>';
+  try {
+    const res = await fetch("/api/resume/pdf");
+    if (!res.ok) throw new Error("Falha ao compilar");
+    const url = _trackBlob(URL.createObjectURL(await res.blob()));
+    container.innerHTML = `<iframe src="${url}#toolbar=0" class="resume-pdf-frame"></iframe>`;
+  } catch (err) {
+    container.innerHTML = `<p class="pdf-error">Não foi possível gerar o preview: ${err.message}</p>`;
+  }
+}
+
+async function openResumeEdit() {
+  try {
+    const data = await fetch("/api/resume").then(r => r.json());
+    document.getElementById("resume-edit-textarea").value = data.content;
+  } catch {
+    alert("Erro ao carregar o currículo"); return;
+  }
+  document.getElementById("resume-sub-preview").classList.add("hidden");
+  document.getElementById("resume-sub-edit").classList.remove("hidden");
+  switchEditTab("code");
+}
+
+function cancelResumeEdit() {
+  document.getElementById("resume-sub-edit").classList.add("hidden");
+  document.getElementById("resume-sub-preview").classList.remove("hidden");
+}
+
+async function switchEditTab(tab) {
+  document.getElementById("edit-pane-code").classList.toggle("hidden", tab !== "code");
+  document.getElementById("edit-pane-render").classList.toggle("hidden", tab !== "render");
+  document.getElementById("edit-tab-code").classList.toggle("active", tab === "code");
+  document.getElementById("edit-tab-render").classList.toggle("active", tab === "render");
+  if (tab === "render") await _renderLatexInto(
+    document.getElementById("resume-edit-textarea").value,
+    document.getElementById("edit-pdf-container")
+  );
+}
+
+async function saveEditedResume() {
+  const content = document.getElementById("resume-edit-textarea").value.trim();
+  if (!content) return;
+  try {
+    const res = await fetch("/api/resume", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || "Erro");
+    cancelResumeEdit();
+    showResumePdfPreview();
+    updateResumeButton(true);
+  } catch (err) {
+    alert(`Erro: ${err.message}`);
+  }
+}
+
+async function deleteResume() {
+  if (!confirm("Excluir o currículo base? Currículos já gerados não são afetados.")) return;
+  await fetch("/api/resume", { method: "DELETE" });
+  document.getElementById("resume-modal-overlay").classList.add("hidden");
+  _revokeBlobs();
+  updateResumeButton(false);
+}
+
+// ── Import view ────────────────────────────────────────
+function switchResumeTab(tab) {
+  document.getElementById("resume-pane-tex").classList.toggle("hidden", tab !== "tex");
+  document.getElementById("resume-pane-pdf").classList.toggle("hidden", tab !== "pdf");
+  document.getElementById("rtab-btn-tex").classList.toggle("active", tab === "tex");
+  document.getElementById("rtab-btn-pdf").classList.toggle("active", tab === "pdf");
+}
+
+function resumeDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add("drop-zone-over");
+}
+
+function resumeDragLeave(e) {
+  e.currentTarget.classList.remove("drop-zone-over");
+}
+
+function resumeTexDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove("drop-zone-over");
+  const file = e.dataTransfer.files[0];
+  if (file) uploadResumeTex(file);
+}
+
+function resumePdfDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove("drop-zone-over");
+  const file = e.dataTransfer.files[0];
+  if (file) convertPdfResume(file);
+}
+
+async function uploadResumeTex(file) {
+  if (!file) return;
+  if (!file.name.endsWith(".tex")) { alert("Por favor, selecione um arquivo .tex"); return; }
+  const statusEl = document.getElementById("resume-status");
+  statusEl.textContent = "Enviando...";
+  statusEl.className = "resume-status-msg";
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await fetch("/api/resume", { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json()).detail || "Erro");
+    updateResumeButton(true);
+    switchResumeMainView("manage");
+    showResumePdfPreview();
+  } catch (err) {
+    statusEl.textContent = `Erro: ${err.message}`;
+    statusEl.className = "resume-status-msg error";
+  }
+}
+
+async function convertPdfResume(file) {
+  if (!file) return;
+  if (!file.name.endsWith(".pdf")) { alert("Por favor, selecione um arquivo .pdf"); return; }
+  document.getElementById("pdf-state-input").classList.add("hidden");
+  document.getElementById("pdf-state-loading").classList.remove("hidden");
+  document.getElementById("pdf-file-input").value = "";
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await fetch("/api/resume/from-pdf", { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json()).detail || "Erro");
+    const data = await res.json();
+    document.getElementById("pdf-latex-preview").value = data.latex;
+    document.getElementById("pdf-state-loading").classList.add("hidden");
+    document.getElementById("pdf-state-preview").classList.remove("hidden");
+    switchPdfPreviewTab("code");
+  } catch (err) {
+    document.getElementById("pdf-state-loading").classList.add("hidden");
+    document.getElementById("pdf-state-input").classList.remove("hidden");
+    alert(`Erro: ${err.message}`);
+  }
+}
+
+async function switchPdfPreviewTab(tab) {
+  document.getElementById("pdf-pane-code").classList.toggle("hidden", tab !== "code");
+  document.getElementById("pdf-pane-render").classList.toggle("hidden", tab !== "render");
+  document.getElementById("pdf-tab-code").classList.toggle("active", tab === "code");
+  document.getElementById("pdf-tab-render").classList.toggle("active", tab === "render");
+  if (tab === "render") await _renderLatexInto(
+    document.getElementById("pdf-latex-preview").value,
+    document.getElementById("pdf-render-container")
+  );
+}
+
+async function _renderLatexInto(latex, container) {
+  container.innerHTML = '<div class="pdf-loading"><div class="spinner"></div><p>Compilando...</p></div>';
+  try {
+    const res = await fetch("/api/resume/compile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ latex }),
+    });
+    if (!res.ok) throw new Error("Falha ao compilar");
+    const url = _trackBlob(URL.createObjectURL(await res.blob()));
+    container.innerHTML = `<iframe src="${url}#toolbar=0" class="resume-pdf-frame"></iframe>`;
+  } catch (err) {
+    container.innerHTML = `<p class="pdf-error">Erro ao compilar: ${err.message}</p>`;
+  }
+}
+
+function resetPdfState() {
+  document.getElementById("pdf-state-input").classList.remove("hidden");
+  document.getElementById("pdf-state-loading").classList.add("hidden");
+  document.getElementById("pdf-state-preview").classList.add("hidden");
+  const inp = document.getElementById("pdf-file-input");
+  if (inp) inp.value = "";
+}
+
+async function savePdfLatex() {
+  const latex = document.getElementById("pdf-latex-preview").value.trim();
+  if (!latex) return;
+  const blob = new Blob([latex], { type: "text/plain" });
+  const form = new FormData();
+  form.append("file", blob, "resume.tex");
+  try {
+    const res = await fetch("/api/resume", { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json()).detail || "Erro");
+    updateResumeButton(true);
+    resetPdfState();
+    switchResumeMainView("manage");
+    showResumePdfPreview();
+  } catch (err) {
+    alert(`Erro ao salvar: ${err.message}`);
+  }
+}
+
 // ── Helpers ────────────────────────────────────────────
 function esc(s) {
   return String(s ?? "")
@@ -434,7 +695,7 @@ function esc(s) {
 }
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeJobModal(); closeAddModal(); }
+  if (e.key === "Escape") { closeJobModal(); closeAddModal(); closeResumeModal(); }
 });
 
 init();
