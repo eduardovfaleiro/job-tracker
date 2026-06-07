@@ -23,3 +23,12 @@ Dragging a card from `salva` to `aplicada` automatically sets `applied_at`.
 ## Environment
 
 Requires `DEEPSEEK_API_KEY` in `.env` (see `.env.example`). Only used by `cli.py add`; the web server works without it.
+
+## Development (Docker)
+
+O projeto utiliza Docker para isolamento e facilidade de deploy:
+
+- **Volume Mapping:** O diretório raiz do host é montado em `/app` no container. Mudanças no código fonte (Python, JS, HTML, CSS) são refletidas instantaneamente sem necessidade de rebuild.
+- **Hot-Reload:** O servidor FastAPI roda via `uvicorn` com a flag `--reload`, reiniciando automaticamente ao detectar mudanças no host.
+- **Porta:** Padronizada em `8000`.
+- **Persistência:** O arquivo `jobs.db` é persistido no host via montagem de volume, garantindo que os dados sobrevivam ao ciclo de vida dos containers.

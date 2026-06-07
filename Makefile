@@ -24,19 +24,16 @@ serve:
 	@touch jobs.db
 	@test -f .env || (echo "❌ Crie um arquivo .env com DEEPSEEK_API_KEY (veja .env.example)" && exit 1)
 	docker run --rm \
-	  -p 8001:8000 \
-	  -v $(CURDIR)/jobs.db:/app/jobs.db \
-	  -v $(CURDIR)/resume:/app/resume \
-	  -v $(CURDIR)/static:/app/static \
+	  -p 8000:8000 \
+	  -v $(CURDIR):/app \
 	  --env-file .env \
-	  $(IMAGE)
+	  $(IMAGE) uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 
 bootstrap:
 	@touch candidate.yaml
 	@test -f .env || (echo "❌ Crie um arquivo .env com DEEPSEEK_API_KEY (veja .env.example)" && exit 1)
 	docker run -it --rm \
-	  -v $(CURDIR)/resume:/app/resume \
-	  -v $(CURDIR)/candidate.yaml:/app/candidate.yaml \
+	  -v $(CURDIR):/app \
 	  --env-file .env \
 	  $(IMAGE) python3 cli.py bootstrap
 
@@ -46,8 +43,6 @@ add:
 	docker run -it --rm \
 	  -e DISPLAY=$(DISPLAY) \
 	  -v /tmp/.X11-unix:/tmp/.X11-unix \
-	  -v $(CURDIR)/jobs.db:/app/jobs.db \
-	  -v $(CURDIR)/resume:/app/resume \
-	  -v $(CURDIR)/candidate.yaml:/app/candidate.yaml \
+	  -v $(CURDIR):/app \
 	  --env-file .env \
 	  $(IMAGE) python3 cli.py add

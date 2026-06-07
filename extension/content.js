@@ -171,17 +171,36 @@
     return list.some(p => hostname === p || hostname.endsWith("." + p));
   }
 
+  function handleStorageChange(changes, areaName) {
+    if (areaName === "local" && changes.sites) {
+      const list = changes.sites.newValue || [];
+      if (siteMatches(location.hostname, list)) {
+        injectUI();
+      } else {
+        document.getElementById("jt-panel")?.remove();
+      }
+    }
+  }
+
   function init() {
     chrome.storage.local.get("sites", ({ sites }) => {
       const list = sites || [];
       if (siteMatches(location.hostname, list)) {
         injectUI();
-        const observer = new MutationObserver(() => {
-          if (!document.getElementById("jt-panel")) injectUI();
-        });
-        observer.observe(document.body, { childList: true, subtree: false });
       }
     });
+
+    const observer = new MutationObserver(() => {
+      chrome.storage.local.get("sites", ({ sites }) => {
+        const list = sites || [];
+        if (siteMatches(location.hostname, list) && !document.getElementById("jt-panel")) {
+          injectUI();
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: false });
+
+    chrome.storage.onChanged.addListener(handleStorageChange);
   }
 
   init();
