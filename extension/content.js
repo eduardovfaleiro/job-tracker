@@ -18,24 +18,22 @@
       .slice(0, 12000);
   }
 
-  function showMessage(msg, downloadUrl) {
-    document.getElementById("jt-msg")?.remove();
-    const box = document.createElement("div");
-    box.id = "jt-msg";
+  function showResults(panel, msg, downloadUrl) {
+    ["jt-divider", "jt-msg-text", "jt-copy-btn", "jt-dl-btn"].forEach(id => {
+      document.getElementById(id)?.remove();
+    });
 
-    const closeBtn = document.createElement("button");
-    closeBtn.id = "jt-close-btn";
-    closeBtn.textContent = "✕";
-    closeBtn.addEventListener("click", () => box.remove());
-    box.appendChild(closeBtn);
+    const divider = document.createElement("hr");
+    divider.id = "jt-divider";
+    panel.appendChild(divider);
 
     if (msg) {
       const text = document.createElement("textarea");
       text.id = "jt-msg-text";
       text.value = msg;
       text.readOnly = true;
-      text.rows = 8;
-      box.appendChild(text);
+      text.rows = 6;
+      panel.appendChild(text);
 
       const copyBtn = document.createElement("button");
       copyBtn.id = "jt-copy-btn";
@@ -46,7 +44,7 @@
           setTimeout(() => { copyBtn.textContent = "Copiar mensagem"; }, 2000);
         });
       });
-      box.appendChild(copyBtn);
+      panel.appendChild(copyBtn);
     }
 
     if (downloadUrl) {
@@ -56,39 +54,54 @@
       dlBtn.href = downloadUrl;
       dlBtn.target = "_blank";
       dlBtn.rel = "noopener";
-      box.appendChild(dlBtn);
+      panel.appendChild(dlBtn);
     }
-
-    document.body.appendChild(box);
   }
 
   function injectUI() {
     if (document.getElementById("jt-panel")) return;
 
-    // Panel above the button
     const panel = document.createElement("div");
     panel.id = "jt-panel";
 
+    // Header
+    const header = document.createElement("div");
+    header.id = "jt-header";
+
+    const title = document.createElement("span");
+    title.id = "jt-title";
+    title.textContent = "💼 Job Tracker";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.id = "jt-close-btn";
+    closeBtn.textContent = "✕";
+    closeBtn.addEventListener("click", () => panel.remove());
+
+    header.appendChild(title);
+    header.appendChild(closeBtn);
+    panel.appendChild(header);
+
+    // Company context
     const label = document.createElement("label");
     label.htmlFor = "jt-about";
     label.textContent = "🏢 Site ou descrição da empresa";
     label.id = "jt-label";
+    panel.appendChild(label);
 
     const about = document.createElement("textarea");
     about.id = "jt-about";
     about.rows = 3;
     about.placeholder = "https://empresa.com.br — ou descreva o que a empresa faz";
-
-    panel.appendChild(label);
     panel.appendChild(about);
-    document.body.appendChild(panel);
 
-    // Button
+    // Save button
     const btn = document.createElement("button");
     btn.id = "jt-btn";
-    btn.textContent = "💼 Salvar no Tracker";
+    btn.textContent = "Salvar no Tracker";
     btn.disabled = true;
-    document.body.appendChild(btn);
+    panel.appendChild(btn);
+
+    document.body.appendChild(panel);
 
     about.addEventListener("input", () => {
       btn.disabled = !about.value.trim();
@@ -138,7 +151,7 @@
           : null;
 
         if (job.recruiter_message || downloadUrl) {
-          showMessage(job.recruiter_message, downloadUrl);
+          showResults(panel, job.recruiter_message, downloadUrl);
         }
 
       } catch (err) {
@@ -147,7 +160,7 @@
         btn.classList.add("jt-error");
         btn.disabled = false;
         setTimeout(() => {
-          btn.textContent = "💼 Salvar no Tracker";
+          btn.textContent = "Salvar no Tracker";
           btn.classList.remove("jt-error");
         }, 4000);
       }
