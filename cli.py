@@ -55,10 +55,10 @@ def cmd_add():
 
     print(f"✅  {data['company']} — {data['role']}")
 
-    if data["resume_suggestions"]:
-        print("\n✏️  Sugestões para o currículo:")
-        for s in data["resume_suggestions"]:
-            print(f"   → {s}")
+    if data.get("hallucinations_reverted"):
+        print("\n⚠️  Alucinações detectadas e revertidas para o texto original do YAML:")
+        for issue in data.get("hallucination_issues", []):
+            print(f"   → {issue}")
 
     if data["resume_file"]:
         print(f"\n   Currículo: resume/{data['resume_file']}")
@@ -72,19 +72,46 @@ def cmd_add():
 
     print(f"\n🆔 Vaga salva com ID: {job_id}  →  http://localhost:8000")
 
+def cmd_bootstrap():
+    from pathlib import Path
+    candidate_yaml = Path(__file__).parent / "candidate.yaml"
+
+    if candidate_yaml.exists():
+        print("⚠️  candidate.yaml já existe. Sobrescrever? (s/N): ", end="")
+        try:
+            resp = input().strip().lower()
+        except (KeyboardInterrupt, EOFError):
+            print("\nCancelado.")
+            return
+        if resp != "s":
+            print("Cancelado.")
+            return
+
+    print("🔄 Gerando candidate.yaml a partir do resume.tex...\n")
+    try:
+        yaml_content = ai.bootstrap_candidate_yaml()
+    except Exception as e:
+        print(f"❌ {e}")
+        return
+
+    candidate_yaml.write_text(yaml_content)
+    print(f"✅  candidate.yaml gerado em {candidate_yaml}")
+    print("\n   Revise e ajuste o arquivo antes de rodar 'python cli.py add'.")
+
 def cmd_serve():
     print("🌐 Abrindo o tracker em http://localhost:8000 ...")
     os.system("uvicorn api:app --reload --host 0.0.0.0 --port 8000")
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "help"
-    commands = {"add": cmd_add, "serve": cmd_serve}
+    commands = {"add": cmd_add, "serve": cmd_serve, "bootstrap": cmd_bootstrap}
     if cmd in commands:
         commands[cmd]()
     else:
         print("Uso:")
-        print("  python cli.py add    — analisar nova vaga")
-        print("  python cli.py serve  — abrir o tracker no browser")
+        print("  python cli.py bootstrap  — gerar candidate.yaml a partir do resume.tex")
+        print("  python cli.py add        — analisar nova vaga")
+        print("  python cli.py serve      — abrir o tracker no browser")
 
 if __name__ == "__main__":
     main()

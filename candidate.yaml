@@ -1,0 +1,41 @@
+experience:
+  - id: exp-1
+    company: "CÉOS"
+    role: "Desenvolvedor Fullstack"
+    period: "2025--Presente"
+    bullets:
+      - id: b-1-1
+        text: "Desenvolvo APIs de alta performance com FastAPI e PostgreSQL, gerenciando uma base de mais de 300 mil registros governamentais com integração ao AWS S3 para armazenamento e disponibilização de documentos."
+      - id: b-1-2
+        text: "Fui responsável pela concepção e desenvolvimento de um módulo de investigação de licitações --- desde a modelagem de dados e diagramas UML, validação com as lideranças, definição dos endpoints, até a entrega do MVP."
+      - id: b-1-3
+        text: "Identifiquei e corrigi um gargalo crítico de performance causado por row explosion em uma materialized view que gerava mais de 200 mil linhas desnecessárias --- a reestruturação com arrays e criação de índices reduziu o volume para 15 mil linhas e melhorou drasticamente o tempo de carregamento dos painéis."
+      - id: b-1-4
+        text: "Implementei paginação sob demanda em múltiplas telas, adaptando endpoints e interfaces para carregamento incremental de grandes volumes de dados."
+      - id: b-1-5
+        text: "No frontend, desenvolvo interfaces com TypeScript, React, Next.js, Tailwind e Material UI (MUI)."
+  - id: exp-2
+    company: "CANTUSTANGE SOFTWARE"
+    role: "Desenvolvedor Fullstack"
+    period: "2022--2024"
+    bullets:
+      - id: b-2-1
+        text: "Desenvolvi e mantive APIs REST com Delphi e Horse integradas ao ZmartEX --- aplicativo mobile do ERP Zada, plataforma B2B que gerenciava mais de 2 milhões de registros corporativos com MySQL, atendendo indústrias, distribuidoras e representantes comerciais."
+      - id: b-2-2
+        text: "Implementei arquitetura offline-first com sincronização concorrente entre bases locais (SQLite) e remotas, garantindo consistência de dados para mais de 100 usuários móveis simultâneos e permitindo operação contínua durante a sincronização."
+      - id: b-2-3
+        text: "Desenvolvi aplicações mobile cross-platform com Flutter para equipes de vendas em campo, cobrindo módulos de estoque, pedidos, análise de clientes e gestão de itens."
+      - id: b-2-4
+        text: "Integrei a API Getnet via módulo nativo em Kotlin com Platform Channels, viabilizando o processamento de transações bancárias em maquininhas --- desde o desenvolvimento até a validação com o hardware real."
+skills:
+  languages: [Python, TypeScript, Java, Kotlin, JavaScript, Golang, HTML, CSS]
+  tools: [FastAPI, Docker, Postgres, MySQL, Redis, AWS, React, Next.js, Flutter, GCP, Git, GitHub Actions, GitLab, Firebase, Swagger, OpenAPI]
+education:
+  - id: edu-1
+    degree: "Bacharelado em Sistemas de Informação"
+    institution: "UNIVERSIDADE FEDERAL DE SANTA CATARINA (UFSC)"
+    year: 2025
+  - id: edu-2
+    degree: "Técnico de Informática"
+    institution: "INSTITUTO FEDERAL DE CIÊNCIA E TECNOLOGIA SUL-RIOGRANDENSE (IFSUL)"
+    year: 2020
