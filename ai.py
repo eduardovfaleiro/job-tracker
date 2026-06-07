@@ -465,19 +465,24 @@ def analyze(description: str, company_url: str | None = None, recruiter_name: st
     hallucinations_reverted = bool(issues)
 
     # --- Recruiter message (single focused call) ---
-    parts = [f"DESCRIÇÃO DA VAGA:\n{description}"]
-    if company_content:
-        parts.append(f"SOBRE A EMPRESA:\n{company_content}")
-    context = "\n\n".join(parts)
-    greeting = f"Olá, {recruiter_name}!" if recruiter_name else "Olá!"
-    company_context = (
-        "O conteúdo do site da empresa está disponível acima. Use-o para entender o que a empresa "
-        "constrói, seu produto principal e sua missão."
-        if company_content else
-        "Infira o que a empresa faz a partir da descrição da vaga."
-    )
+    msg = ""
+    msg_tokens_prompt = 0
+    msg_tokens_completion = 0
 
-    msg_prompt = f"""Você tem a descrição da vaga{"e informações da empresa" if company_content else ""}.
+    if os.getenv("DISABLE_RECRUITER_MESSAGE") != "true":
+        parts = [f"DESCRIÇÃO DA VAGA:\n{description}"]
+        if company_content:
+            parts.append(f"SOBRE A EMPRESA:\n{company_content}")
+        context = "\n\n".join(parts)
+        greeting = f"Olá, {recruiter_name}!" if recruiter_name else "Olá!"
+        company_context = (
+            "O conteúdo do site da empresa está disponível acima. Use-o para entender o que a empresa "
+            "constrói, seu produto principal e sua missão."
+            if company_content else
+            "Infira o que a empresa faz a partir da descrição da vaga."
+        )
+
+        msg_prompt = f"""Você tem a descrição da vaga{"e informações da empresa" if company_content else ""}.
 
 {context}
 
@@ -485,11 +490,15 @@ Escreva uma mensagem de LinkedIn em português. Comece EXATAMENTE com '{greeting
 
 Responda SOMENTE com o texto da mensagem, sem aspas, sem JSON."""
 
-    msg_response = client.chat.completions.create(
-        model="deepseek-chat",
-        max_tokens=1024,
-        messages=[{"role": "user", "content": msg_prompt}],
-    )
+        msg_response = client.chat.completions.create(
+            model="deepseek-chat",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": msg_prompt}],
+        )
+        msg = msg_response.choices[0].message.content.strip()
+        msg = msg.replace(" — ", ", ").replace(" – ", ", ").replace("—", ", ").replace("–", ", ")
+        msg_tokens_prompt = msg_response.usage.prompt_tokens
+        msg_tokens_completion = msg_response.usage.completion_tokens
 
     # Extract company and role from the job description (small focused call)
     meta_prompt = f"""Extraia o nome da empresa e o título do cargo desta descrição de vaga.
@@ -506,9 +515,6 @@ Responda SOMENTE com JSON:
         response_format={"type": "json_object"},
     )
     meta = json.loads(meta_response.choices[0].message.content.strip())
-
-    msg = msg_response.choices[0].message.content.strip()
-    msg = msg.replace(" — ", ", ").replace(" – ", ", ").replace("—", ", ").replace("–", ", ")
 
     # Save resume file
     resume_file = ""
@@ -535,7 +541,7 @@ Responda SOMENTE com JSON:
         + selection["_tokens"]["prompt"]
         + getattr(render_step3, "_last_tokens", {}).get("prompt", 0)
         + getattr(verify_step4, "_last_tokens", {}).get("prompt", 0)
-        + msg_response.usage.prompt_tokens
+        + msg_tokens_prompt
         + meta_response.usage.prompt_tokens
     )
     total_completion = (
@@ -543,7 +549,7 @@ Responda SOMENTE com JSON:
         + selection["_tokens"]["completion"]
         + getattr(render_step3, "_last_tokens", {}).get("completion", 0)
         + getattr(verify_step4, "_last_tokens", {}).get("completion", 0)
-        + msg_response.usage.completion_tokens
+        + msg_tokens_completion
         + meta_response.usage.completion_tokens
     )
 
