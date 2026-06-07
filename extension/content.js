@@ -1,14 +1,25 @@
 (function () {
   const TRACKER = "http://localhost:8001";
 
-  function isJobPage() {
-    // Gupy job URLs: /jobs/123, /job/123, /job/eyJqb2J... (base64)
-    return /\/jobs?\/.+/.test(location.pathname);
+  function extractPageText() {
+    const clone = document.body.cloneNode(true);
+    clone.querySelectorAll(
+      'script, style, nav, footer, header, aside, ' +
+      '[role="navigation"], [role="banner"], [role="complementary"]'
+    ).forEach(el => el.remove());
+
+    const main = clone.querySelector('main, [role="main"], article');
+    const source = main || clone;
+
+    return source.textContent
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, 12000);
   }
 
   function showMessage(msg) {
     document.getElementById("jt-msg")?.remove();
-
     const box = document.createElement("div");
     box.id = "jt-msg";
 
@@ -39,24 +50,50 @@
     document.body.appendChild(box);
   }
 
-  function injectButton() {
-    if (!isJobPage()) return;
-    if (document.getElementById("jt-btn")) return;
+  function injectUI() {
+    if (document.getElementById("jt-panel")) return;
 
+    // Panel above the button
+    const panel = document.createElement("div");
+    panel.id = "jt-panel";
+
+    const label = document.createElement("label");
+    label.htmlFor = "jt-about";
+    label.textContent = "🏢 Site ou descrição da empresa";
+    label.id = "jt-label";
+
+    const about = document.createElement("textarea");
+    about.id = "jt-about";
+    about.rows = 3;
+    about.placeholder = "https://empresa.com.br — ou descreva o que a empresa faz";
+
+    panel.appendChild(label);
+    panel.appendChild(about);
+    document.body.appendChild(panel);
+
+    // Button
     const btn = document.createElement("button");
     btn.id = "jt-btn";
     btn.textContent = "💼 Salvar no Tracker";
+    btn.disabled = true;
     document.body.appendChild(btn);
+
+    about.addEventListener("input", () => {
+      btn.disabled = !about.value.trim();
+    });
 
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = "⏳ Analisando…";
 
       try {
+        const description = extractPageText();
+        const company_about = about.value.trim();
+
         const analyzeRes = await fetch(`${TRACKER}/api/jobs/analyze`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ description: "", company_url: location.href }),
+          body: JSON.stringify({ description, company_url: location.href, company_about }),
         });
 
         if (!analyzeRes.ok) {
@@ -100,10 +137,22 @@
     });
   }
 
-  // Gupy é uma SPA Next.js — aguarda hydration e também observa
-  // navegações client-side (ex: lista de vagas → detalhe da vaga)
-  injectButton();
+  function siteMatches(hostname, list) {
+    return list.some(p => hostname === p || hostname.endsWith("." + p));
+  }
 
-  const observer = new MutationObserver(() => injectButton());
-  observer.observe(document.body, { childList: true, subtree: false });
+  function init() {
+    chrome.storage.local.get("sites", ({ sites }) => {
+      const list = sites || [];
+      if (siteMatches(location.hostname, list)) {
+        injectUI();
+        const observer = new MutationObserver(() => {
+          if (!document.getElementById("jt-panel")) injectUI();
+        });
+        observer.observe(document.body, { childList: true, subtree: false });
+      }
+    });
+  }
+
+  init();
 })();
