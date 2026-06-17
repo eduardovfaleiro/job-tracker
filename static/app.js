@@ -324,19 +324,19 @@ function resetAddModal() {
 }
 
 function onUrlInput(val) {
-  const isGupy = val.includes(".gupy.io");
+  const hasUrl = val.trim().length > 0;
   const group  = document.getElementById("f-description-group");
   const req    = document.getElementById("f-description-required");
-  group.style.opacity = isGupy ? ".4" : "1";
-  req.textContent = isGupy ? "(opcional)" : "*";
+  group.style.opacity = hasUrl ? ".4" : "1";
+  req.textContent = hasUrl ? "(opcional)" : "*";
 }
 
 async function analyzeJob() {
   const companyUrl  = document.getElementById("f-company-url").value.trim();
-  const isGupy      = companyUrl.includes(".gupy.io");
+  const hasUrl      = companyUrl.length > 0;
   const description = document.getElementById("f-description").value.trim();
-  if (!isGupy && !description) {
-    alert("Cole a descrição da vaga ou informe um link do Gupy.");
+  if (!hasUrl && !description) {
+    alert("Cole a descrição da vaga ou informe a URL da vaga.");
     return;
   }
   const recruiterName  = document.getElementById("f-recruiter-name").value.trim();

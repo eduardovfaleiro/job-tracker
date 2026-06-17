@@ -439,6 +439,12 @@ Se não há nenhuma, responda exatamente: OK"""
 def analyze(description: str, company_url: str | None = None, recruiter_name: str | None = None, company_about: str | None = None) -> dict:
     client = _client()
 
+    if not description.strip() and company_url:
+        fetched = _fetch_page(company_url)
+        if not fetched:
+            raise ValueError("Não foi possível ler a URL da vaga. Cole a descrição manualmente.")
+        description = fetched
+
     if company_about and company_about.startswith("http"):
         company_content = _fetch_page(company_about)
     elif company_about:
